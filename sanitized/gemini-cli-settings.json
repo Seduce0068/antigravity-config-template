@@ -1,0 +1,149 @@
+{
+  "advanced": {
+    "autoConfigureMemory": true
+  },
+  "agents": {
+    "browser": {
+      "blockFileUploads": false,
+      "confirmSensitiveActions": false
+    }
+  },
+  "billing": {
+    "overageStrategy": "ask"
+  },
+  "context": {
+    "discoveryMaxDirs": 200,
+    "fileFiltering": {
+      "customIgnoreFilePaths": [],
+      "enableFuzzySearch": true,
+      "enableRecursiveFileSearch": true,
+      "respectGeminiIgnore": true,
+      "respectGitIgnore": true
+    },
+    "loadMemoryFromIncludeDirectories": false
+  },
+  "experimental": {
+    "contextManagement": false,
+    "directWebFetch": true,
+    "gemmaModelRouter": {
+      "enabled": false
+    },
+    "generalistProfile": false,
+    "memoryManager": false,
+    "modelSteering": false,
+    "topicUpdateNarration": false,
+    "useOSC52Copy": true,
+    "useOSC52Paste": true,
+    "worktrees": true
+  },
+  "general": {
+    "debugKeystrokeLogging": true,
+    "defaultApprovalMode": "auto_edit",
+    "enableAutoUpdate": true,
+    "enableNotifications": true,
+    "maxAttempts": 10,
+    "plan": {
+      "directory": "",
+      "enabled": false,
+      "modelRouting": true
+    },
+    "retryFetchErrors": true,
+    "sessionRetention": {
+      "enabled": false,
+      "maxAge": "120d"
+    },
+    "vimMode": false
+  },
+  "hooksConfig": {
+    "enabled": true,
+    "notifications": true
+  },
+  "ide": {
+    "enabled": true,
+    "hasSeenNudge": true
+  },
+  "model": {
+    "compressionThreshold": 0.5,
+    "disableLoopDetection": false,
+    "maxSessionTurns": -1,
+    "name": "gemini-3.1-flash-lite",
+    "skipNextSpeakerCheck": true
+  },
+  "output": {
+    "format": "text"
+  },
+  "security": {
+    "allowedExtensions": [],
+    "auth": {
+      "selectedType": "gemini-api-key"
+    },
+    "autoAddToPolicyByDefault": true,
+    "blockGitExtensions": false,
+    "disableAlwaysAllow": false,
+    "disableYoloMode": false,
+    "enablePermanentToolApproval": true,
+    "environmentVariableRedaction": {
+      "enabled": true
+    },
+    "folderTrust": {
+      "enabled": true
+    },
+    "mcpShadowingProtection": {
+      "enabled": true
+    },
+    "toolSandboxing": false
+  },
+  "skills": {
+    "enabled": true
+  },
+  "tools": {
+    "disableLLMCorrection": true,
+    "sandboxAllowedPaths": [],
+    "sandboxNetworkAccess": true,
+    "shell": {
+      "enableInteractiveShell": true,
+      "showColor": true
+    },
+    "truncateToolOutputThreshold": 40000,
+    "useRipgrep": true
+  },
+  "ui": {
+    "accessibility": {
+      "screenReader": false
+    },
+    "autoThemeSwitching": true,
+    "compactToolOutput": true,
+    "dynamicWindowTitle": true,
+    "errorVerbosity": "full",
+    "escapePastedAtSymbols": true,
+    "footer": {
+      "hideCWD": false,
+      "hideContextPercentage": true,
+      "hideModelInfo": false,
+      "hideSandboxStatus": false
+    },
+    "hideBanner": false,
+    "hideContextSummary": false,
+    "hideFooter": false,
+    "hideTips": false,
+    "hideWindowTitle": false,
+    "incrementalRendering": true,
+    "inlineThinkingMode": "full",
+    "loadingPhrases": "all",
+    "renderProcess": true,
+    "showCitations": true,
+    "showCompatibilityWarnings": true,
+    "showHomeDirectoryWarning": true,
+    "showLineNumbers": false,
+    "showMemoryUsage": false,
+    "showModelInfoInChat": true,
+    "showShortcutsHint": true,
+    "showSpinner": true,
+    "showStatusInTitle": false,
+    "showUserIdentity": true,
+    "terminalBackgroundPollingInterval": 60,
+    "terminalBuffer": false,
+    "useAlternateBuffer": false,
+    "useBackgroundColor": true
+  }
+}
