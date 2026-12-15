@@ -1,0 +1,6 @@
+{
+  // 日本語は 1 文字の情報量が多いため、行長は 120 文字まで許容する。
+  "MD013": { "line_length": 120, "code_blocks": false, "tables": false },
+  "MD033": false,
+  "MD024": { "siblings_only": true }
+}
