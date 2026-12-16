@@ -1,9 +1,6 @@
 {
   "model": "Gemini 4 Hydrogen (Medium)",
-  "toolPermission": "always-proceed",
   "trustedWorkspaces": [
-    "$HOME/work/-",
-    "$HOME",
-    "$HOME/work/rustscript/システム診断"
+    "$HOME/work/project"
   ]
 }
