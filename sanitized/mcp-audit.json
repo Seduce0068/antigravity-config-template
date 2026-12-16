@@ -1,0 +1,162 @@
+{
+  "agents_only_servers": [
+    "agentrouter-capabilities",
+    "chrome-devtools",
+    "firefox",
+    "github",
+    "jarvis",
+    "local-llm",
+    "lsp",
+    "playwright",
+    "rustxng",
+    "sqlite",
+    "timemcp"
+  ],
+  "antigravity_servers": [
+    {
+      "args_count": 0,
+      "command": null,
+      "env_keys": [],
+      "header_keys": [],
+      "in_agents_mcp_example": true,
+      "inline_secret_warnings": [],
+      "kind": "remote",
+      "name": "context7",
+      "transport_host": "https://mcp.context7.com",
+      "url_query_keys": []
+    },
+    {
+      "args_count": 0,
+      "command": null,
+      "env_keys": [],
+      "header_keys": [],
+      "in_agents_mcp_example": true,
+      "inline_secret_warnings": [],
+      "kind": "remote",
+      "name": "deepwiki",
+      "transport_host": "https://mcp.deepwiki.com",
+      "url_query_keys": []
+    },
+    {
+      "args_count": 0,
+      "command": null,
+      "env_keys": [],
+      "header_keys": [],
+      "in_agents_mcp_example": true,
+      "inline_secret_warnings": [],
+      "kind": "remote",
+      "name": "exa",
+      "transport_host": "https://mcp.exa.ai",
+      "url_query_keys": [
+        "tools"
+      ]
+    },
+    {
+      "args_count": 1,
+      "command": "npx",
+      "env_keys": [],
+      "header_keys": [],
+      "in_agents_mcp_example": false,
+      "inline_secret_warnings": [],
+      "kind": "local",
+      "name": "io.github.ChromeDevTools/chrome-devtools-mcp",
+      "transport_host": null,
+      "url_query_keys": []
+    },
+    {
+      "args_count": 0,
+      "command": null,
+      "env_keys": [],
+      "header_keys": [
+        "Authorization"
+      ],
+      "in_agents_mcp_example": false,
+      "inline_secret_warnings": [],
+      "kind": "remote",
+      "name": "io.github.github/github-mcp-server",
+      "transport_host": "https://api.githubcopilot.com",
+      "url_query_keys": []
+    },
+    {
+      "args_count": 0,
+      "command": null,
+      "env_keys": [],
+      "header_keys": [
+        "Authorization"
+      ],
+      "in_agents_mcp_example": true,
+      "inline_secret_warnings": [
+        "headers.Authorization"
+      ],
+      "kind": "remote",
+      "name": "memory",
+      "transport_host": "https://memory-mcp.example.invalid",
+      "url_query_keys": []
+    },
+    {
+      "args_count": 1,
+      "command": "npx",
+      "env_keys": [],
+      "header_keys": [],
+      "in_agents_mcp_example": false,
+      "inline_secret_warnings": [],
+      "kind": "local",
+      "name": "microsoft/playwright-mcp",
+      "transport_host": null,
+      "url_query_keys": []
+    },
+    {
+      "args_count": 2,
+      "command": "node",
+      "env_keys": [],
+      "header_keys": [],
+      "in_agents_mcp_example": false,
+      "inline_secret_warnings": [],
+      "kind": "local",
+      "name": "notebooks",
+      "transport_host": null,
+      "url_query_keys": []
+    },
+    {
+      "args_count": 8,
+      "command": "$HOME/.local/bin/serena",
+      "env_keys": [
+        "ANDROID_APP_PATH",
+        "PYTHONUNBUFFERED"
+      ],
+      "header_keys": [],
+      "in_agents_mcp_example": true,
+      "inline_secret_warnings": [],
+      "kind": "local",
+      "name": "serena",
+      "transport_host": null,
+      "url_query_keys": []
+    },
+    {
+      "args_count": 0,
+      "command": null,
+      "env_keys": [],
+      "header_keys": [
+        "DEFAULT_PARAMETERS"
+      ],
+      "in_agents_mcp_example": true,
+      "inline_secret_warnings": [],
+      "kind": "remote",
+      "name": "tavily-mcp",
+      "transport_host": "https://mcp.tavily.com",
+      "url_query_keys": []
+    },
+    {
+      "args_count": 2,
+      "command": "node",
+      "env_keys": [],
+      "header_keys": [],
+      "in_agents_mcp_example": false,
+      "inline_secret_warnings": [],
+      "kind": "local",
+      "name": "visualization",
+      "transport_host": null,
+      "url_query_keys": []
+    }
+  ]
+}
