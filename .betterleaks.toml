@@ -2,3 +2,10 @@ title = "betterleaks config for antigravity-config"
 
 [extend]
 useDefault = true
+
+[allowlist]
+description = "Synthetic .invalid credential-shaped URL used only by the export-antigravity unit test"
+regexTarget = "line"
+regexes = [
+  '''https://user:supersecretpass123@mcp\.example\.invalid/sse\?api_key=rawsecretvalue1234&mode=fast''',
+]

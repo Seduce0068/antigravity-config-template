@@ -17,9 +17,11 @@
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::fs::{self, OpenOptions};
+use std::io::Write;
+use std::path::{Component, Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 const SECRET_PREFIXES: &[&str] = &[
     "sk-",
@@ -164,6 +166,19 @@ fn read_json(path: &Path) -> Result<Value, String> {
         .map_err(|e| format!("JSON 解析失敗 {}: {e}", path.display()))
 }
 
+/// Optional inputs: a missing file warns and yields Null instead of aborting
+/// the whole export (present-but-malformed still fails via `read_json`).
+fn read_json_optional(path: &Path) -> Result<Value, String> {
+    if !path.exists() {
+        eprintln!(
+            "警告: 任意ファイルが無いため空として扱います: {}",
+            path.display()
+        );
+        return Ok(Value::Null);
+    }
+    read_json(path)
+}
+
 fn key_matches_any(key: &str, patterns: &[&str]) -> bool {
     let lower = key.to_ascii_lowercase();
     patterns.iter().any(|p| lower.contains(p))
@@ -202,21 +217,45 @@ fn is_env_reference(val: &str) -> bool {
     false
 }
 
+fn find_ascii_case_insensitive(haystack: &str, needle: &str) -> Option<usize> {
+    let h = haystack.as_bytes();
+    let n = needle.as_bytes();
+    if n.is_empty() || h.len() < n.len() {
+        return None;
+    }
+    h.windows(n.len())
+        .position(|w| w.eq_ignore_ascii_case(n))
+}
+
 fn redact_bearer_runs(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let mut rest = input;
-    while let Some(idx) = rest.find("Bearer ") {
+    while let Some(idx) = find_ascii_case_insensitive(rest, "Bearer") {
+        let after_word = &rest[idx + 6..];
+        let ws_len = after_word
+            .bytes()
+            .take_while(|b| *b == b' ' || *b == b'\t')
+            .count();
+        if ws_len == 0 {
+            out.push_str(&rest[..idx + 6]);
+            rest = after_word;
+            continue;
+        }
         out.push_str(&rest[..idx]);
-        let after = &rest[idx + 7..];
+        let prefix = &rest[idx..idx + 6 + ws_len];
+        let after = &after_word[ws_len..];
         let token_len = after
-            .find(|c: char| c.is_whitespace() || c == '"' || c == '\'' || c == ',')
+            .find(|c: char| {
+                c.is_whitespace()
+                    || matches!(c, '"' | '\'' | ',' | ')' | ']' | '}' | ';')
+            })
             .unwrap_or(after.len());
         let token = &after[..token_len];
         if token_len >= 16 && !token.contains("${") && !token.contains("{env:") {
             out.push_str("Bearer <REDACTED_SECRET>");
             rest = &after[token_len..];
         } else {
-            out.push_str("Bearer ");
+            out.push_str(prefix);
             rest = after;
         }
     }
@@ -231,7 +270,10 @@ fn sanitize_text(input: &str, home: &str) -> String {
         while let Some(idx) = s.find(prefix) {
             let tail = &s[idx..];
             let end_rel = tail
-                .find(|c: char| c.is_whitespace() || c == '"' || c == '\'' || c == ',' || c == ')')
+                .find(|c: char| {
+                    c.is_whitespace()
+                        || matches!(c, '"' | '\'' | ',' | ')' | ']' | '}' | ';')
+                })
                 .unwrap_or(tail.len());
             let mut next = String::with_capacity(s.len());
             next.push_str(&s[..idx]);
@@ -501,14 +543,29 @@ fn to_pretty_json(val: &Value) -> Result<String, String> {
     Ok(s)
 }
 
-fn parse_url_host_and_query_keys(raw_url: &str) -> (String, Vec<String>) {
+fn parse_url_host_and_query_keys(
+    raw_url: &str,
+    warnings: &mut Vec<String>,
+    raw_secrets: &mut Vec<String>,
+) -> (String, Vec<String>) {
     let (without_frag, _) = raw_url.split_once('#').unwrap_or((raw_url, ""));
     let (base, query) = without_frag.split_once('?').unwrap_or((without_frag, ""));
 
     let transport_host = if let Some((scheme, rest)) = base.split_once("://") {
         let authority = rest.split('/').next().unwrap_or("");
         let host_only = match authority.rsplit_once('@') {
-            Some((_, h)) => h,
+            Some((userinfo, h)) => {
+                if !userinfo.is_empty() && !is_env_reference(userinfo) {
+                    warnings.push("url.userinfo".to_string());
+                    if let Some((_, pass)) = userinfo.split_once(':') {
+                        let trimmed = pass.trim();
+                        if trimmed.len() >= 12 && !is_env_reference(trimmed) {
+                            raw_secrets.push(trimmed.to_string());
+                        }
+                    }
+                }
+                h
+            }
             None => authority,
         };
         format!("{scheme}://{host_only}")
@@ -521,9 +578,20 @@ fn parse_url_host_and_query_keys(raw_url: &str) -> (String, Vec<String>) {
         if pair.is_empty() {
             continue;
         }
-        let key = pair.split_once('=').map(|(k, _)| k).unwrap_or(pair);
+        let (key, val) = pair.split_once('=').unwrap_or((pair, ""));
         if !key.is_empty() {
             qkeys.insert(key.to_string());
+            let trimmed = val.trim();
+            if !trimmed.is_empty()
+                && !is_env_reference(trimmed)
+                && (key_matches_any(key, MCP_SECRET_KEY_SUBSTRINGS)
+                    || looks_like_secret_value(trimmed))
+            {
+                warnings.push(format!("url.query.{key}"));
+                if trimmed.len() >= 12 {
+                    raw_secrets.push(trimmed.to_string());
+                }
+            }
         }
     }
 
@@ -559,11 +627,13 @@ fn collect_kv_keys_and_warnings(
     keys.into_iter().collect()
 }
 
+type McpAuditResult = (Value, Vec<McpAuditEntry>, Vec<String>, Vec<String>);
+
 fn build_mcp_audit(
     mcp_cfg: &Value,
     agents_example: &Value,
     home: &str,
-) -> Result<(Value, Vec<McpAuditEntry>, Vec<String>, Vec<String>), String> {
+) -> Result<McpAuditResult, String> {
     let servers = mcp_cfg
         .get("mcpServers")
         .and_then(|v| v.as_object())
@@ -599,9 +669,10 @@ fn build_mcp_audit(
             "unknown"
         };
 
+        let mut warnings = Vec::new();
         let (transport_host, url_query_keys) = match url_val {
             Some(u) => {
-                let (h, qk) = parse_url_host_and_query_keys(u);
+                let (h, qk) = parse_url_host_and_query_keys(u, &mut warnings, &mut raw_secrets);
                 (Some(h), qk)
             }
             None => (None, Vec::new()),
@@ -613,8 +684,6 @@ fn build_mcp_audit(
             .and_then(|v| v.as_array())
             .map(|a| a.len())
             .unwrap_or(0);
-
-        let mut warnings = Vec::new();
         let env_keys = collect_kv_keys_and_warnings(
             cfg.get("env").and_then(|v| v.as_object()),
             "env",
@@ -706,9 +775,23 @@ fn build_inventory(
     let mut local_real_dirs = Vec::new();
     let mut other_symlinks = Vec::new();
 
-    for entry in fs::read_dir(&skills_dir)
-        .map_err(|e| format!("skills ディレクトリ読込失敗 {}: {e}", skills_dir.display()))?
-    {
+    let skills_entries: Vec<_> = match fs::read_dir(&skills_dir) {
+        Ok(rd) => rd.collect(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!(
+                "警告: skills ディレクトリが無いため空として扱います: {}",
+                skills_dir.display()
+            );
+            Vec::new()
+        }
+        Err(e) => {
+            return Err(format!(
+                "skills ディレクトリ読込失敗 {}: {e}",
+                skills_dir.display()
+            ))
+        }
+    };
+    for entry in skills_entries {
         let entry = entry.map_err(|e| format!("skills エントリ読込失敗: {e}"))?;
         let name = entry.file_name().to_string_lossy().into_owned();
         let path = entry.path();
@@ -717,7 +800,12 @@ fn build_inventory(
         if meta.file_type().is_symlink() {
             let target = fs::read_link(&path)
                 .map_err(|e| format!("read_link 失敗 {}: {e}", path.display()))?;
-            if target.starts_with(&agents_skills_dir) {
+            let resolved = if target.is_absolute() {
+                normalize_lexical(&target)
+            } else {
+                normalize_lexical(&skills_dir.join(&target))
+            };
+            if resolved.starts_with(&agents_skills_dir) {
                 symlink_to_agents.push(name);
             } else {
                 other_symlinks.push((name, sanitize_text(&target.to_string_lossy(), home)));
@@ -1332,10 +1420,11 @@ fn run() -> Result<ExitCode, String> {
     let gemini_md_raw = read_text(&home_path.join(".gemini/GEMINI.md"))?;
     let agents_md_raw = read_text(&home_path.join(".agents/AGENTS.md"))?;
     let config_raw = read_json(&home_path.join(".gemini/config/config.json"))?;
-    let cli_settings_raw = read_json(&home_path.join(".gemini/antigravity-cli/settings.json"))?;
-    let gemini_settings_raw = read_json(&home_path.join(".gemini/settings.json"))?;
+    let cli_settings_raw =
+        read_json_optional(&home_path.join(".gemini/antigravity-cli/settings.json"))?;
+    let gemini_settings_raw = read_json_optional(&home_path.join(".gemini/settings.json"))?;
     let mcp_cfg_raw = read_json(&home_path.join(".gemini/config/mcp_config.json"))?;
-    let agents_mcp_example_raw = read_json(&home_path.join(".agents/mcp.example.json"))?;
+    let agents_mcp_example_raw = read_json_optional(&home_path.join(".agents/mcp.example.json"))?;
 
     let gemini_md = sanitize_text(&gemini_md_raw, &home);
     let agents_md = sanitize_text(&agents_md_raw, &home);
@@ -1409,7 +1498,10 @@ fn run() -> Result<ExitCode, String> {
                 match fs::read_to_string(&dst) {
                     Ok(actual) if actual == *expected => {}
                     Ok(_) => drifted.push(format!("差分あり: {}", rel.display())),
-                    Err(_) => drifted.push(format!("未生成: {}", rel.display())),
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                        drifted.push(format!("未生成: {}", rel.display()))
+                    }
+                    Err(e) => drifted.push(format!("読み取り失敗 ({e}): {}", rel.display())),
                 }
             }
             if drifted.is_empty() {
@@ -1433,8 +1525,7 @@ fn run() -> Result<ExitCode, String> {
                     fs::create_dir_all(parent)
                         .map_err(|e| format!("ディレクトリ作成失敗 {}: {e}", parent.display()))?;
                 }
-                fs::write(&dst, content)
-                    .map_err(|e| format!("書き込み失敗 {}: {e}", dst.display()))?;
+                atomic_write(&dst, content)?;
             }
             println!(
                 "DONE: {} ファイルを {} に書き出し、自己秘密検証をパスしました。",
@@ -1453,5 +1544,94 @@ fn main() -> ExitCode {
             eprintln!("ERROR: {msg}");
             ExitCode::FAILURE
         }
+    }
+}
+
+static TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+fn normalize_lexical(path: &Path) -> PathBuf {
+    let mut out = PathBuf::new();
+    for comp in path.components() {
+        match comp {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other.as_os_str()),
+        }
+    }
+    out
+}
+
+fn atomic_write(path: &Path, content: &str) -> Result<(), String> {
+    let parent = path
+        .parent()
+        .ok_or_else(|| format!("親ディレクトリが不明です: {}", path.display()))?;
+    let file_name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| format!("ファイル名が不正です: {}", path.display()))?;
+    let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let tmp_path = parent.join(format!(".{file_name}.tmp.{}.{seq}", std::process::id()));
+    let write_res = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&tmp_path)
+        .and_then(|mut f| f.write_all(content.as_bytes()));
+    if let Err(e) = write_res {
+        let _ = fs::remove_file(&tmp_path);
+        return Err(format!("一時ファイル書き込み失敗 {}: {e}", tmp_path.display()));
+    }
+    if let Err(e) = fs::rename(&tmp_path, path) {
+        let _ = fs::remove_file(&tmp_path);
+        return Err(format!("原子的置換失敗 {}: {e}", path.display()));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn redacts_bearer_with_multiple_spaces_or_tabs() {
+        let input = "Authorization: Bearer   abcdefghijklmnop1234] and Bearer\tzzzzzzzzzzzzzzzz}";
+        let out = redact_bearer_runs(input);
+        assert_eq!(
+            out,
+            "Authorization: Bearer <REDACTED_SECRET>] and Bearer <REDACTED_SECRET>}"
+        );
+    }
+
+    #[test]
+    fn sanitize_text_preserves_json_braces() {
+        let input = r#"{"k":"sk-1234567890abcdef"}"#;
+        let out = sanitize_text(input, "/home/alice");
+        assert_eq!(out, r#"{"k":"<REDACTED_SECRET>"}"#);
+    }
+
+    #[test]
+    fn url_query_and_userinfo_secrets_raise_warnings() {
+        let mut warnings = Vec::new();
+        let mut raw_secrets = Vec::new();
+        let (host, qkeys) = parse_url_host_and_query_keys(
+            "https://user:supersecretpass123@mcp.example.invalid/sse?api_key=rawsecretvalue1234&mode=fast",
+            &mut warnings,
+            &mut raw_secrets,
+        );
+        assert_eq!(host, "https://mcp.example.invalid");
+        assert_eq!(qkeys, vec!["api_key".to_string(), "mode".to_string()]);
+        assert!(warnings.contains(&"url.userinfo".to_string()));
+        assert!(warnings.contains(&"url.query.api_key".to_string()));
+        assert!(raw_secrets.contains(&"supersecretpass123".to_string()));
+        assert!(raw_secrets.contains(&"rawsecretvalue1234".to_string()));
+    }
+
+    #[test]
+    fn normalize_lexical_resolves_relative_agents_symlink() {
+        let skills_dir = Path::new("/home/alice/.gemini/config/skills");
+        let agents_dir = Path::new("/home/alice/.agents/skills");
+        let resolved = normalize_lexical(&skills_dir.join("../../../.agents/skills/my-skill"));
+        assert!(resolved.starts_with(agents_dir));
     }
 }

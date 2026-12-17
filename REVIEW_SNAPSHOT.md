@@ -23,9 +23,11 @@ Gemini アプリによる設定レビュー用の要約です。生成元は `bi
 - **ワークスペース外アクセス (`nonWorkspaceFileAccessPolicy`)**: `AGENT_SETTING_POLICY_ALLOW`
 - **リモートコントロール (`remoteControlEnabled`)**: `true`（ホスト名は `<REDACTED>`）
 - **常時許可ルール (`globalPermissionGrants.allow`)**: 全 17 件（うち長大・代入・改行含む 5 件を縮約マスク）
-- **Antigravity CLI 設定**: `model=Gemini 4 Hydrogen (Medium)`（`toolPermission` は未設定＝アプリ既定）
+- **Antigravity CLI 設定**: `model=Gemini 4 Hydrogen (Medium)`, `toolPermission=always-proceed`
 - **信頼済みワークスペース (`trustedWorkspaces`)**:
-  - `$HOME/work/project`
+  - `$HOME/work/-`
+  - `$HOME`
+  - `$HOME/work/rustscript/システム診断`
 - **Gemini CLI 設定 (`~/.gemini/settings.json`)**:
   - `defaultApprovalMode`: `auto_edit`
   - `debugKeystrokeLogging`: `true`

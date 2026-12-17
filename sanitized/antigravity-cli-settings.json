@@ -1,6 +1,5 @@
 {
   "model": "Gemini 4 Hydrogen (Medium)",
-  "trustedWorkspaces": [
-    "$HOME/work/project"
-  ]
+  "toolPermission": "always-proceed",
+  "trustedWorkspaces": []
 }
