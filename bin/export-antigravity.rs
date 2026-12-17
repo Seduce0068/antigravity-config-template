@@ -164,6 +164,24 @@ fn read_json(path: &Path) -> Result<Value, String> {
         .map_err(|e| format!("JSON 解析失敗 {}: {e}", path.display()))
 }
 
+/// Optional inputs: a missing file warns and yields Null instead of aborting
+/// the whole export (present-but-malformed still fails via `read_json`).
+fn read_json_optional(path: &Path) -> Result<Value, String> {
+    let text = match fs::read_to_string(path) {
+        Ok(content) => content,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!(
+                "警告: 任意ファイルが無いため空として扱います: {}",
+                path.display()
+            );
+            return Ok(Value::Null);
+        }
+        Err(e) => return Err(format!("読み込み失敗 {}: {e}", path.display())),
+    };
+    serde_json::from_str(&text)
+        .map_err(|e| format!("JSON 解析失敗 {}: {e}", path.display()))
+}
+
 fn key_matches_any(key: &str, patterns: &[&str]) -> bool {
     let lower = key.to_ascii_lowercase();
     patterns.iter().any(|p| lower.contains(p))
@@ -706,9 +724,23 @@ fn build_inventory(
     let mut local_real_dirs = Vec::new();
     let mut other_symlinks = Vec::new();
 
-    for entry in fs::read_dir(&skills_dir)
-        .map_err(|e| format!("skills ディレクトリ読込失敗 {}: {e}", skills_dir.display()))?
-    {
+    let skills_entries: Vec<_> = match fs::read_dir(&skills_dir) {
+        Ok(rd) => rd.collect(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!(
+                "警告: skills ディレクトリが無いため空として扱います: {}",
+                skills_dir.display()
+            );
+            Vec::new()
+        }
+        Err(e) => {
+            return Err(format!(
+                "skills ディレクトリ読込失敗 {}: {e}",
+                skills_dir.display()
+            ))
+        }
+    };
+    for entry in skills_entries {
         let entry = entry.map_err(|e| format!("skills エントリ読込失敗: {e}"))?;
         let name = entry.file_name().to_string_lossy().into_owned();
         let path = entry.path();
@@ -1332,10 +1364,11 @@ fn run() -> Result<ExitCode, String> {
     let gemini_md_raw = read_text(&home_path.join(".gemini/GEMINI.md"))?;
     let agents_md_raw = read_text(&home_path.join(".agents/AGENTS.md"))?;
     let config_raw = read_json(&home_path.join(".gemini/config/config.json"))?;
-    let cli_settings_raw = read_json(&home_path.join(".gemini/antigravity-cli/settings.json"))?;
-    let gemini_settings_raw = read_json(&home_path.join(".gemini/settings.json"))?;
+    let cli_settings_raw =
+        read_json_optional(&home_path.join(".gemini/antigravity-cli/settings.json"))?;
+    let gemini_settings_raw = read_json_optional(&home_path.join(".gemini/settings.json"))?;
     let mcp_cfg_raw = read_json(&home_path.join(".gemini/config/mcp_config.json"))?;
-    let agents_mcp_example_raw = read_json(&home_path.join(".agents/mcp.example.json"))?;
+    let agents_mcp_example_raw = read_json_optional(&home_path.join(".agents/mcp.example.json"))?;
 
     let gemini_md = sanitize_text(&gemini_md_raw, &home);
     let agents_md = sanitize_text(&agents_md_raw, &home);
