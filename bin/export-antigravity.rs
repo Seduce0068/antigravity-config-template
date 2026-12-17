@@ -167,14 +167,19 @@ fn read_json(path: &Path) -> Result<Value, String> {
 /// Optional inputs: a missing file warns and yields Null instead of aborting
 /// the whole export (present-but-malformed still fails via `read_json`).
 fn read_json_optional(path: &Path) -> Result<Value, String> {
-    if !path.exists() {
-        eprintln!(
-            "警告: 任意ファイルが無いため空として扱います: {}",
-            path.display()
-        );
-        return Ok(Value::Null);
-    }
-    read_json(path)
+    let text = match fs::read_to_string(path) {
+        Ok(content) => content,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!(
+                "警告: 任意ファイルが無いため空として扱います: {}",
+                path.display()
+            );
+            return Ok(Value::Null);
+        }
+        Err(e) => return Err(format!("読み込み失敗 {}: {e}", path.display())),
+    };
+    serde_json::from_str(&text)
+        .map_err(|e| format!("JSON 解析失敗 {}: {e}", path.display()))
 }
 
 fn key_matches_any(key: &str, patterns: &[&str]) -> bool {
