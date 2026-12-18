@@ -6,5 +6,6 @@ useDefault = true
 [[allowlists]]
 description = "Test fixture dummy URI in bin/export-antigravity.rs (mcp.example.invalid)"
 condition = "AND"
+regexTarget = "match"
 paths = ['''^bin/export-antigravity\.rs$''']
 regexes = ['''https://user:[^@]+@mcp\.example\.invalid/sse\?api_key=rawsecretvalue1234&mode=fast''']
