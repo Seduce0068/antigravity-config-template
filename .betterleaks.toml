@@ -3,9 +3,9 @@ title = "betterleaks config for antigravity-config"
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Test fixture dummy URI in bin/export-antigravity.rs (mcp.example.invalid)"
-condition = "AND"
-regexTarget = "match"
-paths = ['''^bin/export-antigravity\.rs$''']
-regexes = ['''https://user:[^@]+@mcp\.example\.invalid/sse\?api_key=rawsecretvalue1234&mode=fast''']
+[allowlist]
+description = "Synthetic .invalid credential-shaped URL used only by the export-antigravity unit test"
+regexTarget = "line"
+regexes = [
+  '''https://user:supersecretpass123@mcp\.example\.invalid/sse\?api_key=rawsecretvalue1234&mode=fast''',
+]
