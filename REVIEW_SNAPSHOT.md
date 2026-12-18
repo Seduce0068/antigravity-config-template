@@ -19,21 +19,18 @@ Gemini アプリによる設定レビュー用の要約です。生成元は `bi
 
 - **コマンド自動実行 (`autoExecutionPolicy`)**: `CASCADE_COMMANDS_AUTO_EXECUTION_EAGER`
 - **権限プリセット (`permissionPreset`)**: `AGENT_PERMISSION_PRESET_TURBO`
-- **ターミナルサンドボックス (`enableTerminalSandbox`)**: `false`
+- **ターミナルサンドボックス (`enableTerminalSandbox`)**: `true`
 - **ワークスペース外アクセス (`nonWorkspaceFileAccessPolicy`)**: `AGENT_SETTING_POLICY_ALLOW`
-- **リモートコントロール (`remoteControlEnabled`)**: `true`（ホスト名は `<REDACTED>`）
+- **リモートコントロール (`remoteControlEnabled`)**: `false`（ホスト名は `<REDACTED>`）
 - **常時許可ルール (`globalPermissionGrants.allow`)**: 全 17 件（うち長大・代入・改行含む 5 件を縮約マスク）
 - **Antigravity CLI 設定**: `model=Gemini 4 Hydrogen (Medium)`, `toolPermission=always-proceed`
-- **信頼済みワークスペース (`trustedWorkspaces`)**:
-  - `$HOME/work/-`
-  - `$HOME`
-  - `$HOME/work/rustscript/システム診断`
+- **信頼済みワークスペース (`trustedWorkspaces`)**: なし
 - **Gemini CLI 設定 (`~/.gemini/settings.json`)**:
-  - `defaultApprovalMode`: `auto_edit`
-  - `debugKeystrokeLogging`: `true`
-  - `toolSandboxing`: `false`
-  - `disableYoloMode`: `false`
-  - `agents.browser.confirmSensitiveActions`: `false`
+  - `defaultApprovalMode`: `default`
+  - `debugKeystrokeLogging`: `false`
+  - `toolSandboxing`: `true`
+  - `disableYoloMode`: `true`
+  - `agents.browser.confirmSensitiveActions`: `true`
   - `security.auth.selectedType`: `gemini-api-key`
 
 ## 3. ルール二重管理の状況
@@ -85,7 +82,7 @@ Gemini アプリによる設定レビュー用の要約です。生成元は `bi
 | `exa` | `remote` | `https://mcp.exa.ai` | `-` | `-` | なし | Yes |
 | `io.github.ChromeDevTools/chrome-devtools-mcp` | `local` | `npx` | `-` | `-` | なし | No |
 | `io.github.github/github-mcp-server` | `remote` | `https://api.githubcopilot.com` | `-` | `Authorization` | なし | No |
-| `memory` | `remote` | `https://memory-mcp.example.invalid` | `-` | `Authorization` | **headers.Authorization** | Yes |
+| `memory` | `remote` | `https://memory-mcp.<redacted>` | `-` | `Authorization` | **headers.Authorization** | Yes |
 | `microsoft/playwright-mcp` | `local` | `npx` | `-` | `-` | なし | No |
 | `notebooks` | `local` | `node` | `-` | `-` | なし | No |
 | `serena` | `local` | `$HOME/.local/bin/serena` | `ANDROID_APP_PATH, PYTHONUNBUFFERED` | `-` | なし | Yes |
@@ -121,7 +118,8 @@ Gemini アプリによる設定レビュー用の要約です。生成元は `bi
 
 ## 8. Gemini アプリ向け推奨レビュー観点
 
-1. **過剰な権限緩和の妥当性**: `TURBO` + `EAGER` + `enableTerminalSandbox: false` + `trustedWorkspaces` への `$HOME` 登録にリスクがないか。
+1. **過剰な権限緩和の妥当性**: `TURBO` + `EAGER` + `nonWorkspaceFileAccessPolicy: AGENT_SETTING_POLICY_ALLOW` +
+   `toolPermission: always-proceed` の組み合わせにリスクがないか。
 2. **ルール二重管理の整理**: `rules/GEMINI.md` と `rules/AGENTS.reference.md` の重複・役割分担の曖昧さ・陳腐化記述がないか。
 3. **MCP 設定の秘密管理と正本統合**: インライン秘密警告（`memory` 等）の `${ENV}` 化と、`~/.agents/mcp.json` からの単一ソース化。
 4. **プラグイン・スキルの棚卸し**: 無効プラグイン大量保持の整理と、ローカル実体スキル 21 本の統合要否。

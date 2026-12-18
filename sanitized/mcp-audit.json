@@ -90,7 +90,7 @@
       ],
       "kind": "remote",
       "name": "memory",
-      "transport_host": "https://memory-mcp.example.invalid",
+      "transport_host": "https://memory-mcp.<redacted>",
       "url_query_keys": []
     },
     {

@@ -5,7 +5,7 @@
   "agents": {
     "browser": {
       "blockFileUploads": false,
-      "confirmSensitiveActions": false
+      "confirmSensitiveActions": true
     }
   },
   "billing": {
@@ -37,8 +37,8 @@
     "worktrees": true
   },
   "general": {
-    "debugKeystrokeLogging": true,
-    "defaultApprovalMode": "auto_edit",
+    "debugKeystrokeLogging": false,
+    "defaultApprovalMode": "default",
     "enableAutoUpdate": true,
     "enableNotifications": true,
     "maxAttempts": 10,
@@ -80,7 +80,7 @@
     "autoAddToPolicyByDefault": true,
     "blockGitExtensions": false,
     "disableAlwaysAllow": false,
-    "disableYoloMode": false,
+    "disableYoloMode": true,
     "enablePermanentToolApproval": true,
     "environmentVariableRedaction": {
       "enabled": true
@@ -91,7 +91,7 @@
     "mcpShadowingProtection": {
       "enabled": true
     },
-    "toolSandboxing": false
+    "toolSandboxing": true
   },
   "skills": {
     "enabled": true

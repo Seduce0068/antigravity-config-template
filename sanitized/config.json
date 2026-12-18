@@ -362,7 +362,7 @@
     "cliRemoteControlHostname": "<REDACTED>",
     "contrast": "CONTRAST_LEVEL_DEFAULT",
     "enableSoundsForSpecialEvents": true,
-    "enableTerminalSandbox": false,
+    "enableTerminalSandbox": true,
     "globalPermissionGrants": {
       "allow": [
         "command(date)",
@@ -387,7 +387,7 @@
     "nonWorkspaceFileAccessPolicy": "AGENT_SETTING_POLICY_ALLOW",
     "permissionGrantsV2Migrated": true,
     "permissionPreset": "AGENT_PERMISSION_PRESET_TURBO",
-    "remoteControlEnabled": true,
+    "remoteControlEnabled": false,
     "remoteControlHostname": "<REDACTED>",
     "sandboxEnabledAtV2Migration": true,
     "themeMode": "THEME_MODE_LIGHT"

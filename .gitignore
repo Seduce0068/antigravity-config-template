@@ -7,13 +7,10 @@ mcp.json
 *token*
 google_accounts.json
 
-.env
-.env.*
 *.env
 *.env.*
 *.key
 *.pem
-*.crt
 *.p12
 *.pfx
 
@@ -33,7 +30,3 @@ conversations/
 plugin_data/
 cache/
 target/
-
-# OS
-.DS_Store
-Thumbs.db
