@@ -11,8 +11,8 @@ on:
         type: choice
         default: ubuntu-latest
         options:
-          - self-hosted
           - ubuntu-latest
+          - self-hosted
 
 permissions:
   contents: read
@@ -37,7 +37,7 @@ jobs:
       - name: markdownlint
         run: >-
           npx --yes markdownlint-cli@0.49.1 -c .markdownlint.jsonc
-          README.md REVIEW_SNAPSHOT.md
+          README.md AGENTS.md REVIEW_SNAPSHOT.md
 
       - name: Verify sanitized JSON syntax
         run: |

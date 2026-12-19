@@ -34,6 +34,10 @@ betterleaks git --pre-commit --redact --staged --config .betterleaks.toml
 
 ## CI Workflows
 
+- `.github/workflows/lint.yml` — runs `markdownlint` (`README.md`, `AGENTS.md`,
+  `REVIEW_SNAPSHOT.md`), `jq` JSON validation on `sanitized/*.json`, and
+  `bin/export-antigravity.rs` unit tests on PRs and pushes to `main` (default
+  runner: `ubuntu-latest`).
 - `.github/workflows/secret-scan.yml` — runs pinned `betterleaks` v1.10.1
   (verified by pinned SHA-256) against full commit history on PRs and pushes to
   `main`.
