@@ -156,7 +156,7 @@
 
 - ローカル情報優先・MCP 補助、既定読み取り専用、破壊的操作と新 MCP 追加/有効化/`disabled` 解除は事前確認
   （能力縮小は不要）、秘密値入力禁止。DeepSeek API Web 検索禁止。
-- 低頻度 MCP は `mcpfs` マウント、タスク冒頭で `memory` MCP 参照（秘密/長文不可、長文は `<private-notes-repo>`）。
+- 低頻度 MCP は `mcpfs` マウント、タスク冒頭で `memory` MCP 参照（秘密/長文不可、長文は `public-notes`）。
   ツール台帳は `~/.dsh/tool-catalog.md`。NotebookLM はクラウド扱いで `~/references` と区別。
 - 定型・一括操作は公式 CLI、大量二値/選択/採点分類は出力トークン 0 の `~/.local/bin/gemini-decision`
   （`gemini-decision-1`）、横断意味検索は `~/.local/bin/ragcore`、過去セッションは

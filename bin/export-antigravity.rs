@@ -60,6 +60,15 @@ const MCP_SECRET_KEY_SUBSTRINGS: &[&str] = &[
     "cookie",
 ];
 
+const PERSONAL_DOMAIN_SUFFIXES: &[&str] = &[
+    ".pp.ua",
+    ".ts.net",
+    ".workers.dev",
+    ".trycloudflare.com",
+    ".ngrok-free.app",
+    ".ngrok.io",
+];
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
     Write,
@@ -184,14 +193,33 @@ fn key_matches_any(key: &str, patterns: &[&str]) -> bool {
     patterns.iter().any(|p| lower.contains(p))
 }
 
+fn strip_bearer_prefix(s: &str) -> Option<&str> {
+    let bytes = s.as_bytes();
+    if bytes.len() < 7 || !bytes[..6].eq_ignore_ascii_case(b"bearer") {
+        return None;
+    }
+    let ws_len = bytes[6..]
+        .iter()
+        .take_while(|b| **b == b' ' || **b == b'\t')
+        .count();
+    if ws_len == 0 {
+        return None;
+    }
+    Some(&s[6 + ws_len..])
+}
+
 fn looks_like_secret_value(val: &str) -> bool {
     let trimmed = val.trim();
     if SECRET_PREFIXES.iter().any(|p| trimmed.starts_with(p)) {
         return true;
     }
-    if let Some(rest) = trimmed.strip_prefix("Bearer ").or_else(|| trimmed.strip_prefix("bearer ")) {
+    if let Some(rest) = strip_bearer_prefix(trimmed) {
         let token = rest.trim();
-        if token.len() >= 16 && !token.contains("${") && !token.contains("{env:") {
+        if token.len() >= 16
+            && token != "<REDACTED_SECRET>"
+            && !token.contains("${")
+            && !token.contains("{env:")
+        {
             return true;
         }
     }
@@ -209,7 +237,7 @@ fn is_env_reference(val: &str) -> bool {
     if t.starts_with("{env:") && t.ends_with('}') {
         return true;
     }
-    if let Some(rest) = t.strip_prefix("Bearer ").or_else(|| t.strip_prefix("bearer ")) {
+    if let Some(rest) = strip_bearer_prefix(t) {
         let r = rest.trim();
         return (r.starts_with("${") && r.ends_with('}'))
             || (r.starts_with("{env:") && r.ends_with('}'));
@@ -227,6 +255,14 @@ fn find_ascii_case_insensitive(haystack: &str, needle: &str) -> Option<usize> {
         .position(|w| w.eq_ignore_ascii_case(n))
 }
 
+fn is_word_boundary_before(s: &str, idx: usize) -> bool {
+    if idx == 0 {
+        return true;
+    }
+    let prev = s.as_bytes()[idx - 1];
+    !(prev.is_ascii_alphanumeric() || prev == b'_')
+}
+
 fn redact_bearer_runs(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let mut rest = input;
@@ -236,7 +272,7 @@ fn redact_bearer_runs(input: &str) -> String {
             .bytes()
             .take_while(|b| *b == b' ' || *b == b'\t')
             .count();
-        if ws_len == 0 {
+        if ws_len == 0 || !is_word_boundary_before(rest, idx) {
             out.push_str(&rest[..idx + 6]);
             rest = after_word;
             continue;
@@ -251,7 +287,11 @@ fn redact_bearer_runs(input: &str) -> String {
             })
             .unwrap_or(after.len());
         let token = &after[..token_len];
-        if token_len >= 16 && !token.contains("${") && !token.contains("{env:") {
+        if token_len >= 16
+            && token != "<REDACTED_SECRET>"
+            && !token.contains("${")
+            && !token.contains("{env:")
+        {
             out.push_str("Bearer <REDACTED_SECRET>");
             rest = &after[token_len..];
         } else {
@@ -263,7 +303,147 @@ fn redact_bearer_runs(input: &str) -> String {
     out
 }
 
-fn sanitize_text(input: &str, home: &str) -> String {
+fn contains_unredacted_bearer(input: &str) -> bool {
+    let mut rest = input;
+    while let Some(idx) = find_ascii_case_insensitive(rest, "Bearer") {
+        let after_word = &rest[idx + 6..];
+        let ws_len = after_word
+            .bytes()
+            .take_while(|b| *b == b' ' || *b == b'\t')
+            .count();
+        if ws_len == 0 || !is_word_boundary_before(rest, idx) {
+            rest = after_word;
+            continue;
+        }
+        let after = &after_word[ws_len..];
+        let token_len = after
+            .find(|c: char| {
+                c.is_whitespace()
+                    || matches!(c, '"' | '\'' | ',' | ')' | ']' | '}' | ';')
+            })
+            .unwrap_or(after.len());
+        let token = &after[..token_len];
+        if token_len >= 16
+            && token != "<REDACTED_SECRET>"
+            && !token.contains("${")
+            && !token.contains("{env:")
+        {
+            return true;
+        }
+        rest = after;
+    }
+    false
+}
+
+fn env_redact_domains() -> Vec<String> {
+    env::var("ANTIGRAVITY_REDACT_DOMAINS")
+        .unwrap_or_default()
+        .split(',')
+        .map(|s| s.trim().trim_start_matches('.').to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+fn redact_single_host(host_port: &str, extra_domains: &[String]) -> Option<String> {
+    if host_port.starts_with('[') {
+        return None;
+    }
+    let (host, port) = match host_port.rsplit_once(':') {
+        Some((h, p)) if !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) => (h, Some(p)),
+        _ => (host_port, None),
+    };
+    let lower = host.to_ascii_lowercase();
+    if lower.ends_with(".<redacted>") || lower == "<redacted>" {
+        return None;
+    }
+
+    let mut matched = false;
+    let mut preserved_label: Option<&str> = None;
+
+    for dom in extra_domains {
+        let d = dom.trim().trim_start_matches('.').to_ascii_lowercase();
+        if d.is_empty() {
+            continue;
+        }
+        if lower == d {
+            matched = true;
+            preserved_label = None;
+            break;
+        }
+        if lower.ends_with(&format!(".{d}")) {
+            matched = true;
+            let prefix = &host[..host.len() - d.len() - 1];
+            preserved_label = prefix.split('.').next().filter(|l| !l.is_empty());
+            break;
+        }
+    }
+
+    if !matched {
+        for suffix in PERSONAL_DOMAIN_SUFFIXES {
+            if lower.ends_with(suffix) && lower.len() > suffix.len() {
+                matched = true;
+                let before_suffix = &host[..host.len() - suffix.len()];
+                // If there is a subdomain before the registered label (e.g. memory-mcp.personal.pp.ua),
+                // keep only the leftmost service label (`memory-mcp.<redacted>`).
+                if let Some((first, _)) = before_suffix.split_once('.') {
+                    if !first.is_empty() {
+                        preserved_label = Some(first);
+                    }
+                }
+                break;
+            }
+        }
+    }
+
+    if !matched {
+        return None;
+    }
+
+    let redacted_host = match preserved_label {
+        Some(label) => format!("{label}.<redacted>"),
+        None => "<redacted>".to_string(),
+    };
+    Some(match port {
+        Some(p) => format!("{redacted_host}:{p}"),
+        None => redacted_host,
+    })
+}
+
+fn is_host_char(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b':')
+}
+
+fn redact_personal_domains_in_text(input: &str, extra_domains: &[String]) -> String {
+    let bytes = input.as_bytes();
+    let mut out = String::with_capacity(input.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if is_host_char(bytes[i]) {
+            let start = i;
+            while i < bytes.len() && is_host_char(bytes[i]) {
+                i += 1;
+            }
+            let raw_tok = &input[start..i];
+            let trimmed = raw_tok.trim_end_matches(|c| matches!(c, '.' | ':'));
+            let trailing = &raw_tok[trimmed.len()..];
+            if trimmed.contains('.') {
+                if let Some(redacted) = redact_single_host(trimmed, extra_domains) {
+                    out.push_str(&redacted);
+                    out.push_str(trailing);
+                    continue;
+                }
+            }
+            out.push_str(raw_tok);
+        } else {
+            let ch = input[i..].chars().next().unwrap();
+            out.push(ch);
+            i += ch.len_utf8();
+        }
+    }
+    out
+}
+
+fn sanitize_text_with_domains(input: &str, home: &str, extra_domains: &[String]) -> String {
     let mut s = input.replace(home, "$HOME");
     s = redact_bearer_runs(&s);
     for prefix in SECRET_PREFIXES {
@@ -282,7 +462,11 @@ fn sanitize_text(input: &str, home: &str) -> String {
             s = next;
         }
     }
-    s
+    redact_personal_domains_in_text(&s, extra_domains)
+}
+
+fn sanitize_text(input: &str, home: &str) -> String {
+    sanitize_text_with_domains(input, home, &[])
 }
 
 fn sanitize_json_string(val: &str, home: &str) -> String {
@@ -545,6 +729,7 @@ fn to_pretty_json(val: &Value) -> Result<String, String> {
 
 fn parse_url_host_and_query_keys(
     raw_url: &str,
+    extra_domains: &[String],
     warnings: &mut Vec<String>,
     raw_secrets: &mut Vec<String>,
 ) -> (String, Vec<String>) {
@@ -568,7 +753,9 @@ fn parse_url_host_and_query_keys(
             }
             None => authority,
         };
-        format!("{scheme}://{host_only}")
+        let safe_host = redact_single_host(host_only, extra_domains)
+            .unwrap_or_else(|| host_only.to_string());
+        format!("{scheme}://{safe_host}")
     } else {
         "<INVALID_URL>".to_string()
     };
@@ -633,6 +820,7 @@ fn build_mcp_audit(
     mcp_cfg: &Value,
     agents_example: &Value,
     home: &str,
+    extra_domains: &[String],
 ) -> Result<McpAuditResult, String> {
     let servers = mcp_cfg
         .get("mcpServers")
@@ -672,7 +860,7 @@ fn build_mcp_audit(
         let mut warnings = Vec::new();
         let (transport_host, url_query_keys) = match url_val {
             Some(u) => {
-                let (h, qk) = parse_url_host_and_query_keys(u, &mut warnings, &mut raw_secrets);
+                let (h, qk) = parse_url_host_and_query_keys(u, extra_domains, &mut warnings, &mut raw_secrets);
                 (Some(h), qk)
             }
             None => (None, Vec::new()),
@@ -1337,21 +1525,74 @@ fn render_review_snapshot(
 
     push(&mut lines, "## 8. Gemini アプリ向け推奨レビュー観点");
     push(&mut lines, "");
+    let mut perm_flags: Vec<String> = Vec::new();
+    if cfg.permission_preset != "<unset>" {
+        perm_flags.push(format!("`permissionPreset: {}`", cfg.permission_preset));
+    }
+    if cfg.auto_execution_policy != "<unset>" {
+        perm_flags.push(format!("`autoExecutionPolicy: {}`", cfg.auto_execution_policy));
+    }
+    if cfg.enable_terminal_sandbox == "false" {
+        perm_flags.push("`enableTerminalSandbox: false`".to_string());
+    }
+    if cfg.non_workspace_file_access != "<unset>"
+        && cfg.non_workspace_file_access.contains("ALLOW")
+    {
+        perm_flags.push(format!(
+            "`nonWorkspaceFileAccessPolicy: {}`",
+            cfg.non_workspace_file_access
+        ));
+    }
+    if cfg.cli_tool_permission != "<unset>" && cfg.cli_tool_permission != "default" {
+        perm_flags.push(format!("`toolPermission: {}`", cfg.cli_tool_permission));
+    }
+    if !cfg.trusted_workspaces.is_empty() {
+        perm_flags.push(format!(
+            "`trustedWorkspaces` ({} 件)",
+            cfg.trusted_workspaces.len()
+        ));
+    }
+    let perm_summary = if perm_flags.is_empty() {
+        "現在の権限・サンドボックス設定".to_string()
+    } else {
+        perm_flags.join(" + ")
+    };
     push(
         &mut lines,
-        "1. **過剰な権限緩和の妥当性**: `TURBO` + `EAGER` + `enableTerminalSandbox: false` + `trustedWorkspaces` への `$HOME` 登録にリスクがないか。",
+        &format!(
+            "1. **過剰な権限緩和の妥当性**: {perm_summary} の組み合わせにリスクがないか。"
+        ),
     );
     push(
         &mut lines,
         "2. **ルール二重管理の整理**: `rules/GEMINI.md` と `rules/AGENTS.reference.md` の重複・役割分担の曖昧さ・陳腐化記述がないか。",
     );
+    let warned_names: Vec<String> = mcp_entries
+        .iter()
+        .filter(|e| !e.inline_secret_warnings.is_empty())
+        .map(|e| format!("`{}`", e.name))
+        .collect();
+    if warned_names.is_empty() {
+        push(
+            &mut lines,
+            "3. **MCP 設定の秘密管理と正本統合**: インライン秘密警告は未検出。引き続き `~/.agents/mcp.json` からの単一ソース化を確認。",
+        );
+    } else {
+        push(
+            &mut lines,
+            &format!(
+                "3. **MCP 設定の秘密管理と正本統合**: インライン秘密警告（{}）の `${{ENV}}` 化と、`~/.agents/mcp.json` からの単一ソース化。",
+                warned_names.join(", ")
+            ),
+        );
+    }
     push(
         &mut lines,
-        "3. **MCP 設定の秘密管理と正本統合**: インライン秘密警告（`memory` 等）の `${ENV}` 化と、`~/.agents/mcp.json` からの単一ソース化。",
-    );
-    push(
-        &mut lines,
-        "4. **プラグイン・スキルの棚卸し**: 無効プラグイン大量保持の整理と、ローカル実体スキル 21 本の統合要否。",
+        &format!(
+            "4. **プラグイン・スキルの棚卸し**: 無効プラグイン {} 件の整理と、ローカル実体スキル {} 本の統合要否。",
+            inv.disabled_plugins.len(),
+            inv.local_real_dirs.len()
+        ),
     );
     push(
         &mut lines,
@@ -1369,6 +1610,11 @@ fn self_audit(files: &BTreeMap<PathBuf, String>, audit: &AuditInputs) -> Result<
         let path_str = rel_path.display().to_string();
         if content.contains(&audit.home) {
             violations.push(format!("{path_str}: 生の HOME パスが残存しています"));
+        }
+        if contains_unredacted_bearer(content) {
+            violations.push(format!(
+                "{path_str}: 未マスクの Bearer トークンが残存しています"
+            ));
         }
         for prefix in SECRET_PREFIXES {
             if content.contains(prefix) {
@@ -1426,16 +1672,24 @@ fn run() -> Result<ExitCode, String> {
     let mcp_cfg_raw = read_json(&home_path.join(".gemini/config/mcp_config.json"))?;
     let agents_mcp_example_raw = read_json_optional(&home_path.join(".agents/mcp.example.json"))?;
 
-    let gemini_md = sanitize_text(&gemini_md_raw, &home);
-    let agents_md = sanitize_text(&agents_md_raw, &home);
-
     let (sanitized_config, raw_hostnames, allow_total, allow_redacted) =
         sanitize_config_json(&config_raw, &home)?;
+    let mut extra_domains = env_redact_domains();
+    for h in &raw_hostnames {
+        let lower = h.trim().to_ascii_lowercase();
+        if !lower.is_empty() && !extra_domains.contains(&lower) {
+            extra_domains.push(lower);
+        }
+    }
+
+    let gemini_md = sanitize_text_with_domains(&gemini_md_raw, &home, &extra_domains);
+    let agents_md = sanitize_text_with_domains(&agents_md_raw, &home, &extra_domains);
+
     let sanitized_cli_settings = sanitize_value_recursive(&cli_settings_raw, None, &home);
     let sanitized_gemini_settings = sanitize_value_recursive(&gemini_settings_raw, None, &home);
 
     let (mcp_audit_json, mcp_entries, agents_only_mcp, raw_mcp_secrets) =
-        build_mcp_audit(&mcp_cfg_raw, &agents_mcp_example_raw, &home)?;
+        build_mcp_audit(&mcp_cfg_raw, &agents_mcp_example_raw, &home, &extra_domains)?;
     let (inventory_json, inventory_summary) = build_inventory(
         &home_path,
         &home,
@@ -1616,6 +1870,7 @@ mod tests {
         let mut raw_secrets = Vec::new();
         let (host, qkeys) = parse_url_host_and_query_keys(
             "https://user:supersecretpass123@mcp.example.invalid/sse?api_key=rawsecretvalue1234&mode=fast",
+            &[],
             &mut warnings,
             &mut raw_secrets,
         );
@@ -1633,5 +1888,103 @@ mod tests {
         let agents_dir = Path::new("/home/alice/.agents/skills");
         let resolved = normalize_lexical(&skills_dir.join("../../../.agents/skills/my-skill"));
         assert!(resolved.starts_with(agents_dir));
+    }
+
+    #[test]
+    fn bearer_detection_and_redaction_are_case_insensitive() {
+        assert!(looks_like_secret_value("BEARER abcdefghijklmnop1234"));
+        assert!(looks_like_secret_value("bearer\tabcdefghijklmnop1234"));
+        assert!(looks_like_secret_value("BeArEr abcdefghijklmnop1234"));
+        assert!(!looks_like_secret_value("BEARER ${MY_TOKEN}"));
+        assert!(is_env_reference("BEARER ${MY_TOKEN}"));
+        assert!(is_env_reference("bearer\t{env:MY_TOKEN}"));
+
+        let input = "auth=BEARER abcdefghijklmnop1234, alt=bearer zzzzzzzzzzzzzzzz";
+        let out = redact_bearer_runs(input);
+        assert_eq!(
+            out,
+            "auth=Bearer <REDACTED_SECRET>, alt=Bearer <REDACTED_SECRET>"
+        );
+        assert!(!contains_unredacted_bearer(&out));
+        assert!(contains_unredacted_bearer("Authorization: BEARER abcdefghijklmnop1234"));
+    }
+
+    #[test]
+    fn personal_domains_are_redacted_in_urls_and_text() {
+        let mut warnings = Vec::new();
+        let mut raw_secrets = Vec::new();
+        let (host1, _) = parse_url_host_and_query_keys(
+            "https://memory-mcp.myhome.pp.ua/mcp",
+            &[],
+            &mut warnings,
+            &mut raw_secrets,
+        );
+        assert_eq!(host1, "https://memory-mcp.<redacted>");
+
+        let (host2, _) = parse_url_host_and_query_keys(
+            "https://node1.tail1234.ts.net:8443/api",
+            &[],
+            &mut warnings,
+            &mut raw_secrets,
+        );
+        assert_eq!(host2, "https://node1.<redacted>:8443");
+
+        let (host3, _) = parse_url_host_and_query_keys(
+            "https://api.custom.internal.test/v1",
+            &["custom.internal.test".to_string()],
+            &mut warnings,
+            &mut raw_secrets,
+        );
+        assert_eq!(host3, "https://api.<redacted>");
+
+        let text = sanitize_text_with_domains(
+            "See https://app.myhome.pp.ua/path and https://mcp.context7.com/ok",
+            "/home/alice",
+            &[],
+        );
+        assert_eq!(
+            text,
+            "See https://app.<redacted>/path and https://mcp.context7.com/ok"
+        );
+    }
+
+    #[test]
+    fn review_snapshot_section8_is_dynamic() {
+        let cfg = ConfigSummary {
+            auto_execution_policy: "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER".to_string(),
+            permission_preset: "AGENT_PERMISSION_PRESET_TURBO".to_string(),
+            enable_terminal_sandbox: "true".to_string(),
+            non_workspace_file_access: "AGENT_SETTING_POLICY_ALLOW".to_string(),
+            remote_control_enabled: "false".to_string(),
+            allow_total: 10,
+            allow_redacted: 2,
+            cli_model: "Gemini".to_string(),
+            cli_tool_permission: "always-proceed".to_string(),
+            trusted_workspaces: vec![],
+            gemini_default_approval: "default".to_string(),
+            gemini_debug_keystroke: "false".to_string(),
+            gemini_tool_sandboxing: "true".to_string(),
+            gemini_disable_yolo: "true".to_string(),
+            gemini_browser_confirm: "true".to_string(),
+            gemini_auth_type: "gemini-api-key".to_string(),
+        };
+        let inv = InventorySummary {
+            symlink_to_agents: vec![],
+            local_real_dirs: vec!["s1".to_string(), "s2".to_string()],
+            other_symlinks: vec![],
+            enabled_plugins: vec!["swarm".to_string()],
+            disabled_plugins: vec!["p1".to_string(), "p2".to_string(), "p3".to_string()],
+            installed_plugin_dirs: 4,
+            gemini_md_bytes: 100,
+            gemini_md_lines: 5,
+            agents_md_bytes: 200,
+            agents_md_lines: 10,
+            excluded_sensitive: BTreeMap::new(),
+        };
+        let md = render_review_snapshot(&cfg, &[], &[], &inv);
+        assert!(!md.contains("enableTerminalSandbox: false"));
+        assert!(!md.contains("21 本"));
+        assert!(md.contains("無効プラグイン 3 件の整理と、ローカル実体スキル 2 本の統合要否。"));
+        assert!(md.contains("インライン秘密警告は未検出"));
     }
 }
