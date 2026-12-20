@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "Execution runner (default: ubuntu-latest)"
+        description: "Execution runner (default: ubuntu-24.04)"
         type: choice
-        default: ubuntu-latest
+        default: ubuntu-24.04
         options:
-          - ubuntu-latest
+          - ubuntu-24.04
           - self-hosted
 
 permissions:
@@ -23,14 +23,14 @@ concurrency:
 
 jobs:
   lint-and-test:
-    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
 
