@@ -19,34 +19,37 @@ Gemini アプリによる設定レビュー用の要約です。生成元は `bi
 
 - **コマンド自動実行 (`autoExecutionPolicy`)**: `CASCADE_COMMANDS_AUTO_EXECUTION_EAGER`
 - **権限プリセット (`permissionPreset`)**: `AGENT_PERMISSION_PRESET_TURBO`
-- **ターミナルサンドボックス (`enableTerminalSandbox`)**: `true`
+- **ターミナルサンドボックス (`enableTerminalSandbox`)**: `false`
 - **ワークスペース外アクセス (`nonWorkspaceFileAccessPolicy`)**: `AGENT_SETTING_POLICY_ALLOW`
-- **リモートコントロール (`remoteControlEnabled`)**: `false`（ホスト名は `<REDACTED>`）
+- **リモートコントロール (`remoteControlEnabled`)**: `true`（ホスト名は `<REDACTED>`）
 - **常時許可ルール (`globalPermissionGrants.allow`)**: 全 17 件（うち長大・代入・改行含む 5 件を縮約マスク）
 - **Antigravity CLI 設定**: `model=Gemini 4 Hydrogen (Medium)`, `toolPermission=always-proceed`
-- **信頼済みワークスペース (`trustedWorkspaces`)**: なし
+- **信頼済みワークスペース (`trustedWorkspaces`)**:
+  - `$HOME/work/-`
+  - `$HOME`
+  - `$HOME/work/rustscript/システム診断`
 - **Gemini CLI 設定 (`~/.gemini/settings.json`)**:
-  - `defaultApprovalMode`: `default`
-  - `debugKeystrokeLogging`: `false`
-  - `toolSandboxing`: `true`
-  - `disableYoloMode`: `true`
-  - `agents.browser.confirmSensitiveActions`: `true`
+  - `defaultApprovalMode`: `auto_edit`
+  - `debugKeystrokeLogging`: `true`
+  - `toolSandboxing`: `false`
+  - `disableYoloMode`: `false`
+  - `agents.browser.confirmSensitiveActions`: `false`
   - `security.auth.selectedType`: `gemini-api-key`
 
 ## 3. ルール二重管理の状況
 
-- `rules/GEMINI.md`（正本 `~/.gemini/GEMINI.md`）: 9219 バイト / 95 行
-- `rules/AGENTS.reference.md`（参照 `~/.agents/AGENTS.md`）: 13415 バイト / 163 行
+- `rules/GEMINI.md`（正本 `~/.gemini/GEMINI.md`）: 14546 バイト / 115 行
+- `rules/AGENTS.reference.md`（参照 `~/.agents/AGENTS.md`）: 15679 バイト / 189 行
 - 両者間で役割分担の重複、古い表記、または指示の矛盾がないか突き合わせレビューが必要です。
 
 ## 4. プラグイン棚卸し
 
 - `config.json` 登録数: 32 件（有効: 1 件 [`swarm`] / 無効: 31 件）
-- `~/.gemini/config/plugins/` 配下の実ディレクトリ数: 31 個
+- `~/.gemini/config/plugins/` 配下の実ディレクトリ数: 32 個
 
 ## 5. スキルの分断状況
 
-- `~/.agents/skills/` への symlink: 69 本
+- `~/.agents/skills/` への symlink: 88 本
 - `~/.gemini/config/skills/` 内のローカル実体ディレクトリ: 21 本
 
 未統合のローカル実体スキル一覧:
@@ -77,29 +80,32 @@ Gemini アプリによる設定レビュー用の要約です。生成元は `bi
 
 | サーバ名 | 種別 | 接続先 / コマンド | env キー | header キー | 秘密直書き警告 | agents 例と一致 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `context7` | `remote` | `https://mcp.context7.com` | `-` | `-` | なし | Yes |
+| `context7` | `remote` | `https://mcp.context7.com` | `-` | `Authorization` | **headers.Authorization** | Yes |
+| `context7-admin` | `remote` | `https://admin.mcp.context7.com` | `-` | `-` | なし | No |
 | `deepwiki` | `remote` | `https://mcp.deepwiki.com` | `-` | `-` | なし | Yes |
 | `exa` | `remote` | `https://mcp.exa.ai` | `-` | `-` | なし | Yes |
+| `firefox` | `local` | `npx` | `-` | `-` | なし | Yes |
 | `io.github.ChromeDevTools/chrome-devtools-mcp` | `local` | `npx` | `-` | `-` | なし | No |
 | `io.github.github/github-mcp-server` | `remote` | `https://api.githubcopilot.com` | `-` | `Authorization` | なし | No |
-| `memory` | `remote` | `https://memory-mcp.<redacted>` | `-` | `Authorization` | **headers.Authorization** | Yes |
+| `jarvis` | `remote` | `http://127.0.0.1:8082` | `-` | `x-jarvis-admin-token` | **headers.x-jarvis-admin-token** | Yes |
+| `memory` | `remote` | `https://memory-mcp.<redacted>` | `-` | `Authorization` | なし | Yes |
 | `microsoft/playwright-mcp` | `local` | `npx` | `-` | `-` | なし | No |
+| `notebooklm` | `local` | `$HOME/.local/bin/notebooklm-mcp` | `-` | `-` | なし | No |
 | `notebooks` | `local` | `node` | `-` | `-` | なし | No |
+| `rustxng` | `local` | `$HOME/.local/bin/rustxng` | `-` | `-` | なし | Yes |
 | `serena` | `local` | `$HOME/.local/bin/serena` | `ANDROID_APP_PATH, PYTHONUNBUFFERED` | `-` | なし | Yes |
 | `tavily-mcp` | `remote` | `https://mcp.tavily.com` | `-` | `DEFAULT_PARAMETERS` | なし | Yes |
 | `visualization` | `local` | `node` | `-` | `-` | なし | No |
 
-- **要対応（秘密直書き検出）**: `memory` の `headers.Authorization` が環境変数参照ではなく生値として設定されています。
-- `~/.agents/mcp.example.json` 側のみに存在するキー（11 件）:
+- **要対応（秘密直書き検出）**: `context7` の `headers.Authorization` が環境変数参照ではなく生値として設定されています。
+- **要対応（秘密直書き検出）**: `jarvis` の `headers.x-jarvis-admin-token` が環境変数参照ではなく生値として設定されています。
+- `~/.agents/mcp.example.json` 側のみに存在するキー（8 件）:
   - `agentrouter-capabilities`
   - `chrome-devtools`
-  - `firefox`
   - `github`
-  - `jarvis`
   - `local-llm`
   - `lsp`
   - `playwright`
-  - `rustxng`
   - `sqlite`
   - `timemcp`
 
@@ -118,9 +124,10 @@ Gemini アプリによる設定レビュー用の要約です。生成元は `bi
 
 ## 8. Gemini アプリ向け推奨レビュー観点
 
-1. **過剰な権限緩和の妥当性**: `TURBO` + `EAGER` + `nonWorkspaceFileAccessPolicy: AGENT_SETTING_POLICY_ALLOW` +
-   `toolPermission: always-proceed` の組み合わせにリスクがないか。
+<!-- markdownlint-disable MD013 -->
+1. **過剰な権限緩和の妥当性**: `permissionPreset: AGENT_PERMISSION_PRESET_TURBO` + `autoExecutionPolicy: CASCADE_COMMANDS_AUTO_EXECUTION_EAGER` + `enableTerminalSandbox: false` + `nonWorkspaceFileAccessPolicy: AGENT_SETTING_POLICY_ALLOW` + `toolPermission: always-proceed` + `trustedWorkspaces` (3 件) の組み合わせにリスクがないか。
 2. **ルール二重管理の整理**: `rules/GEMINI.md` と `rules/AGENTS.reference.md` の重複・役割分担の曖昧さ・陳腐化記述がないか。
-3. **MCP 設定の秘密管理と正本統合**: インライン秘密警告（`memory` 等）の `${ENV}` 化と、`~/.agents/mcp.json` からの単一ソース化。
-4. **プラグイン・スキルの棚卸し**: 無効プラグイン大量保持の整理と、ローカル実体スキル 21 本の統合要否。
+3. **MCP 設定の秘密管理と正本統合**: インライン秘密警告（`context7`, `jarvis`）の `${ENV}` 化と、`~/.agents/mcp.json` からの単一ソース化。
+4. **プラグイン・スキルの棚卸し**: 無効プラグイン 31 件の整理と、ローカル実体スキル 21 本の統合要否。
 5. **Antigravity CLI と Gemini CLI の設定整合性**: `antigravity-cli-settings.json` と `gemini-cli-settings.json` の競合や不要設定。
+<!-- markdownlint-enable MD013 -->

@@ -1525,6 +1525,7 @@ fn render_review_snapshot(
 
     push(&mut lines, "## 8. Gemini アプリ向け推奨レビュー観点");
     push(&mut lines, "");
+    push(&mut lines, "<!-- markdownlint-disable MD013 -->");
     let mut perm_flags: Vec<String> = Vec::new();
     if cfg.permission_preset != "<unset>" {
         perm_flags.push(format!("`permissionPreset: {}`", cfg.permission_preset));
@@ -1598,6 +1599,7 @@ fn render_review_snapshot(
         &mut lines,
         "5. **Antigravity CLI と Gemini CLI の設定整合性**: `antigravity-cli-settings.json` と `gemini-cli-settings.json` の競合や不要設定。",
     );
+    push(&mut lines, "<!-- markdownlint-enable MD013 -->");
 
     let mut result = lines.join("\n");
     result.push('\n');

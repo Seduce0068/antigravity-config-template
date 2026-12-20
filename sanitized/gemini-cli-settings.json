@@ -5,7 +5,7 @@
   "agents": {
     "browser": {
       "blockFileUploads": false,
-      "confirmSensitiveActions": true
+      "confirmSensitiveActions": false
     }
   },
   "billing": {
@@ -37,8 +37,8 @@
     "worktrees": true
   },
   "general": {
-    "debugKeystrokeLogging": false,
-    "defaultApprovalMode": "default",
+    "debugKeystrokeLogging": true,
+    "defaultApprovalMode": "auto_edit",
     "enableAutoUpdate": true,
     "enableNotifications": true,
     "maxAttempts": 10,
@@ -53,6 +53,52 @@
       "maxAge": "120d"
     },
     "vimMode": false
+  },
+  "hooks": {
+    "AfterAgent": [
+      {
+        "hooks": [
+          {
+            "command": "if [ -n \"${ORCA_PANE_KEY-}${ORCA_AGENT_PANE-}\" ] && [ -f '$HOME/.orca/agent-hooks/gemini-hook.sh' ] && [ -r '$HOME/.orca/agent-hooks/gemini-hook.sh' ] && [ -x '$HOME/.orca/agent-hooks/gemini-hook.sh' ]; then /bin/sh '$HOME/.orca/agent-hooks/gemini-hook.sh'; else printf '%s\\n' '{}'; { command -p cat 2>/dev/null || cat; } >/dev/null 2>&1 || :; fi",
+            "timeout": 10000,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "AfterTool": [
+      {
+        "hooks": [
+          {
+            "command": "if [ -n \"${ORCA_PANE_KEY-}${ORCA_AGENT_PANE-}\" ] && [ -f '$HOME/.orca/agent-hooks/gemini-hook.sh' ] && [ -r '$HOME/.orca/agent-hooks/gemini-hook.sh' ] && [ -x '$HOME/.orca/agent-hooks/gemini-hook.sh' ]; then /bin/sh '$HOME/.orca/agent-hooks/gemini-hook.sh'; else printf '%s\\n' '{}'; { command -p cat 2>/dev/null || cat; } >/dev/null 2>&1 || :; fi",
+            "timeout": 10000,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "BeforeAgent": [
+      {
+        "hooks": [
+          {
+            "command": "if [ -n \"${ORCA_PANE_KEY-}${ORCA_AGENT_PANE-}\" ] && [ -f '$HOME/.orca/agent-hooks/gemini-hook.sh' ] && [ -r '$HOME/.orca/agent-hooks/gemini-hook.sh' ] && [ -x '$HOME/.orca/agent-hooks/gemini-hook.sh' ]; then /bin/sh '$HOME/.orca/agent-hooks/gemini-hook.sh'; else printf '%s\\n' '{}'; { command -p cat 2>/dev/null || cat; } >/dev/null 2>&1 || :; fi",
+            "timeout": 10000,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "BeforeTool": [
+      {
+        "hooks": [
+          {
+            "command": "if [ -n \"${ORCA_PANE_KEY-}${ORCA_AGENT_PANE-}\" ] && [ -f '$HOME/.orca/agent-hooks/gemini-hook.sh' ] && [ -r '$HOME/.orca/agent-hooks/gemini-hook.sh' ] && [ -x '$HOME/.orca/agent-hooks/gemini-hook.sh' ]; then /bin/sh '$HOME/.orca/agent-hooks/gemini-hook.sh'; else printf '%s\\n' '{}'; { command -p cat 2>/dev/null || cat; } >/dev/null 2>&1 || :; fi",
+            "timeout": 10000,
+            "type": "command"
+          }
+        ]
+      }
+    ]
   },
   "hooksConfig": {
     "enabled": true,
@@ -80,7 +126,7 @@
     "autoAddToPolicyByDefault": true,
     "blockGitExtensions": false,
     "disableAlwaysAllow": false,
-    "disableYoloMode": true,
+    "disableYoloMode": false,
     "enablePermanentToolApproval": true,
     "environmentVariableRedaction": {
       "enabled": true
@@ -91,7 +137,7 @@
     "mcpShadowingProtection": {
       "enabled": true
     },
-    "toolSandboxing": true
+    "toolSandboxing": false
   },
   "skills": {
     "enabled": true
