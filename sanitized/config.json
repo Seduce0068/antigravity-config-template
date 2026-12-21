@@ -30,7 +30,7 @@
       "installedFrom": {
         "id": "antigravity-plugins-partners/plugin/canva",
         "marketplace": "antigravity-plugins-partners",
-        "version": "1.0.0-agy.b0e08437"
+        "version": "1.2.0-agy.6746c964"
       }
     },
     "chrome-devtools-plugin": {
@@ -40,7 +40,7 @@
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/chrome-devtools-plugin",
         "marketplace": "antigravity-plugins-official",
-        "version": "1.10.1"
+        "version": "1.14.0"
       }
     },
     "cloudflare": {
@@ -73,7 +73,7 @@
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/data-agent-kit-plugin",
         "marketplace": "antigravity-plugins-official",
-        "version": "1.3.1"
+        "version": "1.4.0"
       }
     },
     "dropbox": {
@@ -127,7 +127,7 @@
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/gcalendar",
         "marketplace": "antigravity-plugins-official",
-        "version": "0.0.9"
+        "version": "0.0.10"
       }
     },
     "gdocs": {
@@ -137,7 +137,7 @@
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/gdocs",
         "marketplace": "antigravity-plugins-official",
-        "version": "0.0.10"
+        "version": "0.0.11"
       }
     },
     "gdrive": {
@@ -147,7 +147,7 @@
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/gdrive",
         "marketplace": "antigravity-plugins-official",
-        "version": "0.0.12"
+        "version": "0.0.13"
       }
     },
     "gemini-api": {
@@ -158,7 +158,7 @@
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/gemini-api",
         "marketplace": "antigravity-plugins-official",
-        "version": "2.9.0"
+        "version": "2.10.1"
       }
     },
     "gmail": {
@@ -168,7 +168,7 @@
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/gmail",
         "marketplace": "antigravity-plugins-official",
-        "version": "0.0.8"
+        "version": "0.0.9"
       }
     },
     "google-antigravity-sdk": {
@@ -244,7 +244,7 @@
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/gsheets",
         "marketplace": "antigravity-plugins-official",
-        "version": "0.0.9"
+        "version": "0.0.10"
       }
     },
     "gslides": {
@@ -254,7 +254,7 @@
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/gslides",
         "marketplace": "antigravity-plugins-official",
-        "version": "0.0.9"
+        "version": "0.0.10"
       }
     },
     "harness-antigravity": {
@@ -287,7 +287,7 @@
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/modern-web-guidance-plugin",
         "marketplace": "antigravity-plugins-official",
-        "version": "1.0.3"
+        "version": "1.0.4"
       }
     },
     "pandadoc": {
@@ -309,7 +309,7 @@
       "installedFrom": {
         "id": "antigravity-plugins-official/plugin/robotics",
         "marketplace": "antigravity-plugins-official",
-        "version": "0.1.13"
+        "version": "0.1.17"
       }
     },
     "swarm": {
@@ -362,7 +362,7 @@
     "cliRemoteControlHostname": "<REDACTED>",
     "contrast": "CONTRAST_LEVEL_DEFAULT",
     "enableSoundsForSpecialEvents": true,
-    "enableTerminalSandbox": true,
+    "enableTerminalSandbox": false,
     "globalPermissionGrants": {
       "allow": [
         "command(date)",
@@ -385,11 +385,14 @@
       ]
     },
     "nonWorkspaceFileAccessPolicy": "AGENT_SETTING_POLICY_ALLOW",
+    "orchestratorExecutorModel": "MODEL_PLACEHOLDER_M533",
+    "orchestratorModel": "MODEL_PLACEHOLDER_M533",
     "permissionGrantsV2Migrated": true,
     "permissionPreset": "AGENT_PERMISSION_PRESET_TURBO",
-    "remoteControlEnabled": false,
+    "remoteControlEnabled": true,
     "remoteControlHostname": "<REDACTED>",
     "sandboxEnabledAtV2Migration": true,
-    "themeMode": "THEME_MODE_LIGHT"
+    "themeMode": "THEME_MODE_LIGHT",
+    "useAiCredits": false
   }
 }

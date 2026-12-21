@@ -50,13 +50,13 @@
       "swarm"
     ],
     "enabled_count": 1,
-    "installed_dir_count": 31
+    "installed_dir_count": 32
   },
   "rules_stats": {
-    "agents_md_bytes": 13415,
-    "agents_md_lines": 163,
-    "gemini_md_bytes": 9219,
-    "gemini_md_lines": 95
+    "agents_md_bytes": 15679,
+    "agents_md_lines": 189,
+    "gemini_md_bytes": 14546,
+    "gemini_md_lines": 115
   },
   "skills": {
     "local_real_dirs": [
@@ -93,6 +93,7 @@
       "azure-aigateway",
       "azure-app-onboard",
       "azure-app-onboard-prereq",
+      "azure-appservice-deploy",
       "azure-cloud-migrate",
       "azure-compliance",
       "azure-compute",
@@ -112,26 +113,41 @@
       "azure-validate",
       "babysit",
       "canvas",
+      "chrome-devtools-cli",
+      "cloudflare-audit",
+      "colab-operator",
+      "context7-mcp",
       "create-hook",
       "create-rule",
       "create-skill",
       "create-subagent",
       "cross-review",
+      "device-optimizer",
       "discover-azure-skills",
       "doc-create",
       "entra-agent-id",
       "entra-app-registration",
+      "gemini-decision",
       "gemini-doc",
       "grove-insight",
       "grove-search",
+      "gwscli",
+      "hub-sync",
+      "imogui",
+      "imozuru",
+      "knowledge-compiler",
       "loop",
       "microsoft-foundry",
       "migrate-to-skills",
       "modern-web-guidance",
       "okf",
       "opencode-environment-report",
+      "pc-cli",
+      "playwright-cli",
+      "policy-guard",
       "policy-law",
       "python-appservice-deploy",
+      "ragcore",
       "review",
       "review-bugbot",
       "review-flow",
@@ -147,6 +163,9 @@
       "swarm-research",
       "swarm-todo-discovery",
       "swarm-unlimited",
+      "tavily-research",
+      "tavily-search",
+      "tear",
       "tech-selection",
       "test-spec",
       "typst",
@@ -155,6 +174,6 @@
       "userscript-validator",
       "yomiyasu"
     ],
-    "symlink_to_agents_count": 69
+    "symlink_to_agents_count": 88
   }
 }
