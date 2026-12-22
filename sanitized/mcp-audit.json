@@ -2,13 +2,10 @@
   "agents_only_servers": [
     "agentrouter-capabilities",
     "chrome-devtools",
-    "firefox",
     "github",
-    "jarvis",
     "local-llm",
     "lsp",
     "playwright",
-    "rustxng",
     "sqlite",
     "timemcp"
   ],
@@ -17,12 +14,28 @@
       "args_count": 0,
       "command": null,
       "env_keys": [],
-      "header_keys": [],
+      "header_keys": [
+        "Authorization"
+      ],
       "in_agents_mcp_example": true,
-      "inline_secret_warnings": [],
+      "inline_secret_warnings": [
+        "headers.Authorization"
+      ],
       "kind": "remote",
       "name": "context7",
       "transport_host": "https://mcp.context7.com",
+      "url_query_keys": []
+    },
+    {
+      "args_count": 0,
+      "command": null,
+      "env_keys": [],
+      "header_keys": [],
+      "in_agents_mcp_example": false,
+      "inline_secret_warnings": [],
+      "kind": "remote",
+      "name": "context7-admin",
+      "transport_host": "https://admin.mcp.context7.com",
       "url_query_keys": []
     },
     {
@@ -50,6 +63,18 @@
       "url_query_keys": [
         "tools"
       ]
+    },
+    {
+      "args_count": 7,
+      "command": "npx",
+      "env_keys": [],
+      "header_keys": [],
+      "in_agents_mcp_example": true,
+      "inline_secret_warnings": [],
+      "kind": "local",
+      "name": "firefox",
+      "transport_host": null,
+      "url_query_keys": []
     },
     {
       "args_count": 1,
@@ -82,12 +107,26 @@
       "command": null,
       "env_keys": [],
       "header_keys": [
-        "Authorization"
+        "x-jarvis-admin-token"
       ],
       "in_agents_mcp_example": true,
       "inline_secret_warnings": [
-        "headers.Authorization"
+        "headers.x-jarvis-admin-token"
       ],
+      "kind": "remote",
+      "name": "jarvis",
+      "transport_host": "http://127.0.0.1:8082",
+      "url_query_keys": []
+    },
+    {
+      "args_count": 0,
+      "command": null,
+      "env_keys": [],
+      "header_keys": [
+        "Authorization"
+      ],
+      "in_agents_mcp_example": true,
+      "inline_secret_warnings": [],
       "kind": "remote",
       "name": "memory",
       "transport_host": "https://memory-mcp.<redacted>",
@@ -106,6 +145,18 @@
       "url_query_keys": []
     },
     {
+      "args_count": 0,
+      "command": "$HOME/.local/bin/notebooklm-mcp",
+      "env_keys": [],
+      "header_keys": [],
+      "in_agents_mcp_example": false,
+      "inline_secret_warnings": [],
+      "kind": "local",
+      "name": "notebooklm",
+      "transport_host": null,
+      "url_query_keys": []
+    },
+    {
       "args_count": 2,
       "command": "node",
       "env_keys": [],
@@ -114,6 +165,18 @@
       "inline_secret_warnings": [],
       "kind": "local",
       "name": "notebooks",
+      "transport_host": null,
+      "url_query_keys": []
+    },
+    {
+      "args_count": 3,
+      "command": "$HOME/.local/bin/rustxng",
+      "env_keys": [],
+      "header_keys": [],
+      "in_agents_mcp_example": true,
+      "inline_secret_warnings": [],
+      "kind": "local",
+      "name": "rustxng",
       "transport_host": null,
       "url_query_keys": []
     },
