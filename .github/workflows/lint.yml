@@ -2,14 +2,14 @@ name: lint
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
   workflow_dispatch:
     inputs:
       runner:
-        description: "Execution runner (default: self-hosted)"
+        description: "Execution runner (default: ubuntu-26.04)"
         type: choice
-        default: self-hosted
+        default: ubuntu-26.04
         options:
           - self-hosted
           - ubuntu-26.04
@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   lint-and-test:
-    runs-on: ${{ inputs.runner || 'self-hosted' }}
+    runs-on: ${{ inputs.runner || 'ubuntu-26.04' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
