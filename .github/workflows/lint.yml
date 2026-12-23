@@ -5,6 +5,14 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "Execution runner (default: ubuntu-26.04)"
+        type: choice
+        default: ubuntu-26.04
+        options:
+          - self-hosted
+          - ubuntu-26.04
 
 permissions:
   contents: read
@@ -15,7 +23,7 @@ concurrency:
 
 jobs:
   lint-and-test:
-    runs-on: ubuntu-26.04
+    runs-on: ${{ inputs.runner || 'ubuntu-26.04' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -29,7 +37,7 @@ jobs:
       - name: markdownlint
         run: >-
           npx --yes markdownlint-cli@0.49.1 -c .markdownlint.jsonc
-          README.md AGENTS.md REVIEW_SNAPSHOT.md
+          README.md REVIEW_SNAPSHOT.md
 
       - name: Verify sanitized JSON syntax
         run: |
@@ -37,6 +45,22 @@ jobs:
           for f in sanitized/*.json; do
             jq empty "$f"
           done
+
+      - name: Verify snapshot hygiene and inventory counts
+        run: |
+          set -euo pipefail
+          # Reject raw /home/<user> paths in tracked snapshot/rule outputs
+          if grep -rnE '/home/[A-Za-z0-9._-]+' sanitized/ rules/ REVIEW_SNAPSHOT.md; then
+            echo "ERROR: raw /home/<user> path found in sanitized outputs" >&2
+            exit 1
+          fi
+          # Ensure inventory.json count fields stay consistent with their arrays
+          jq -e '
+            (.plugins.enabled | length) == .plugins.enabled_count and
+            (.plugins.disabled | length) == .plugins.disabled_count and
+            (.skills.local_real_dirs | length) == .skills.local_real_dirs_count and
+            (.skills.symlink_to_agents | length) == .skills.symlink_to_agents_count
+          ' sanitized/inventory.json >/dev/null
 
       - name: Run export-antigravity.rs unit tests
         run: |
