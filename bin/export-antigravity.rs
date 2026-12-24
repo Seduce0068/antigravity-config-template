@@ -131,13 +131,33 @@ struct AuditInputs {
 }
 
 fn parse_args() -> Result<CliArgs, String> {
+    parse_args_from(env::args().skip(1))
+}
+
+fn parse_args_from<I>(args: I) -> Result<CliArgs, String>
+where
+    I: IntoIterator<Item = String>,
+{
     let mut mode = Mode::Write;
+    let mut explicit_mode: Option<Mode> = None;
     let mut repo_root = None;
-    let mut args = env::args().skip(1);
+    let mut args = args.into_iter();
     while let Some(arg) = args.next() {
         match arg.as_str() {
-            "--write" => mode = Mode::Write,
-            "--check" => mode = Mode::Check,
+            "--write" | "--check" => {
+                let requested = if arg == "--check" {
+                    Mode::Check
+                } else {
+                    Mode::Write
+                };
+                if let Some(previous) = explicit_mode {
+                    if previous != requested {
+                        return Err("--write と --check は同時に指定できません".to_string());
+                    }
+                }
+                explicit_mode = Some(requested);
+                mode = requested;
+            }
             "--repo" => {
                 let path = args
                     .next()
@@ -1988,5 +2008,22 @@ mod tests {
         assert!(!md.contains("21 本"));
         assert!(md.contains("無効プラグイン 3 件の整理と、ローカル実体スキル 2 本の統合要否。"));
         assert!(md.contains("インライン秘密警告は未検出"));
+    }
+
+    #[test]
+    fn conflicting_mode_flags_are_rejected() {
+        let err = match parse_args_from(["--check", "--write"].into_iter().map(String::from)) {
+            Err(e) => e,
+            Ok(_) => panic!("conflicting mode flags must fail"),
+        };
+        assert!(err.contains("--write"), "unexpected error: {err}");
+        assert!(parse_args_from(["--check"].into_iter().map(String::from)).is_ok());
+        assert!(parse_args_from(["--check", "--check"].into_iter().map(String::from)).is_ok());
+        assert!(parse_args_from(
+            ["--check", "--repo", "/tmp/ag"]
+                .into_iter()
+                .map(String::from)
+        )
+        .is_ok());
     }
 }
