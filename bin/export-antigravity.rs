@@ -510,7 +510,7 @@ fn sanitize_value_recursive(val: &Value, key_hint: Option<&str>, home: &str) -> 
         Value::Array(arr) => {
             let items = arr
                 .iter()
-                .map(|v| sanitize_value_recursive(v, None, home))
+                .map(|v| sanitize_value_recursive(v, key_hint, home))
                 .collect();
             Value::Array(items)
         }
@@ -2008,6 +2008,35 @@ mod tests {
         assert!(!md.contains("21 本"));
         assert!(md.contains("無効プラグイン 3 件の整理と、ローカル実体スキル 2 本の統合要否。"));
         assert!(md.contains("インライン秘密警告は未検出"));
+    }
+
+    #[test]
+    fn sensitive_key_context_is_preserved_into_array_elements() {
+        let raw: Value = serde_json::from_str(
+            r#"{"apiKey":["plain-value-one","plain-value-two"],"nested":{"token":["plain-token"]},"label":["sk-1234567890abcdef"],"plainList":["plain-item"]}"#,
+        )
+        .expect("test JSON must parse");
+        let sanitized = sanitize_value_recursive(&raw, None, "/home/alice");
+        assert_eq!(
+            sanitized["apiKey"][0],
+            Value::String("<REDACTED>".to_string())
+        );
+        assert_eq!(
+            sanitized["apiKey"][1],
+            Value::String("<REDACTED>".to_string())
+        );
+        assert_eq!(
+            sanitized["nested"]["token"][0],
+            Value::String("<REDACTED>".to_string())
+        );
+        assert_eq!(
+            sanitized["label"][0],
+            Value::String("<REDACTED_SECRET>".to_string())
+        );
+        assert_eq!(
+            sanitized["plainList"][0],
+            Value::String("plain-item".to_string())
+        );
     }
 
     #[test]
