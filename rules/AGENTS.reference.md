@@ -181,7 +181,7 @@ DSH / opencode 等の共通指示正本（agy は `harness/agy/GEMINI.md`）。
 - 低頻度 MCP は `mcpfs` マウント。冒頭で `memory` MCP と PC Hub（`hub.get_state` / `hub.memory_search`）参照
   （秘密・Tier 2 不可）。`memory` MCP 更新時は `memory-mcp-meta` の `last_updated`（RFC 3339）を同時更新。
   台帳は `~/.dsh/tool-catalog.md`。
-- **知見・失敗記録の 2 系統正本**: 汎用知見・設計判断は `Policy_discussion_casualconversation`（`notes/`・`adr/`、
+- **知見・失敗記録の 2 系統正本**: 汎用知見・設計判断は `public-notes`（`notes/`・`adr/`、
   実ドメイン/IP/秘密なし）、実機ランブックは Private `agent-hub/memory/`（`hub.memory_search` 直結）へ保存し、
   再現性ある失敗も `事象 → 根本原因 → 回避策・判断` で圧縮蓄積。NotebookLM はクラウド扱いで `~/references` と区別。
 - 定型・一括操作は公式 CLI、大量二値/選択/採点分類は出力トークン 0 の `~/.local/bin/gemini-decision`
