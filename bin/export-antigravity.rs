@@ -1870,8 +1870,12 @@ mod tests {
     fn url_query_and_userinfo_secrets_raise_warnings() {
         let mut warnings = Vec::new();
         let mut raw_secrets = Vec::new();
+        let url = format!(
+            "https://{}:{}@{}/sse?api_key={}&mode=fast",
+            "user", "supersecretpass123", "mcp.example.invalid", "rawsecretvalue1234"
+        );
         let (host, qkeys) = parse_url_host_and_query_keys(
-            "https://user:supersecretpass123@mcp.example.invalid/sse?api_key=rawsecretvalue1234&mode=fast",
+            &url,
             &[],
             &mut warnings,
             &mut raw_secrets,
