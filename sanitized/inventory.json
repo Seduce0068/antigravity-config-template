@@ -53,10 +53,10 @@
     "installed_dir_count": 32
   },
   "rules_stats": {
-    "agents_md_bytes": 15679,
-    "agents_md_lines": 189,
-    "gemini_md_bytes": 14546,
-    "gemini_md_lines": 115
+    "agents_md_bytes": 17092,
+    "agents_md_lines": 192,
+    "gemini_md_bytes": 16874,
+    "gemini_md_lines": 192
   },
   "skills": {
     "local_real_dirs": [

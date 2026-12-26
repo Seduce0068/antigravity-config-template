@@ -38,8 +38,8 @@ Gemini アプリによる設定レビュー用の要約です。生成元は `bi
 
 ## 3. ルール二重管理の状況
 
-- `rules/GEMINI.md`（正本 `~/.gemini/GEMINI.md`）: 14546 バイト / 115 行
-- `rules/AGENTS.reference.md`（参照 `~/.agents/AGENTS.md`）: 15679 バイト / 189 行
+- `rules/GEMINI.md`（正本 `~/.gemini/GEMINI.md`）: 16874 バイト / 192 行
+- `rules/AGENTS.reference.md`（参照 `~/.agents/AGENTS.md`）: 17092 バイト / 192 行
 - 両者間で役割分担の重複、古い表記、または指示の矛盾がないか突き合わせレビューが必要です。
 
 ## 4. プラグイン棚卸し
