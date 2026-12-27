@@ -181,8 +181,8 @@
 - 低頻度 MCP は `mcpfs` マウント。冒頭で `memory` MCP と PC Hub（`hub.get_state` / `hub.memory_search`）参照
   （秘密・Tier 2 不可）。`memory` MCP 更新時は `memory-mcp-meta` の `last_updated`（RFC 3339）を同時更新。
   台帳は `~/.dsh/tool-catalog.md`。
-- **知見・失敗記録の 2 系統正本**: 汎用知見・設計判断は `public-notes`（`notes/`・`adr/`、
-  実ドメイン/IP/秘密なし）、実機ランブックは Private `private-hub/memory/`（`hub.memory_search` 直結）へ保存し、
+- **知見・失敗記録の 2 系統正本**: 汎用知見・設計判断は `<private-notes-repo>`（`notes/`・`adr/`、
+  実ドメイン/IP/秘密なし）、実機ランブックは Private `agent-hub/memory/`（`hub.memory_search` 直結）へ保存し、
   再現性ある失敗も `事象 → 根本原因 → 回避策・判断` で圧縮蓄積。NotebookLM はクラウド扱いで `~/references` と区別。
 - **ADR 自動想起**: 方針転換・主要依存/ランナー変更・CI ガード変更・公開/認証境界変更時は、
   `references/adr-scaffold.md` に従い新 ADR 追加（`Revisit Triggers` 付き）または
