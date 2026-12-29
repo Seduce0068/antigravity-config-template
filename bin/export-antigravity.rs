@@ -157,10 +157,12 @@ fn parse_args() -> Result<CliArgs, String> {
 }
 
 fn home_dir() -> Result<PathBuf, String> {
-    let raw = env::var("HOME").map_err(|_| "環境変数 HOME が未設定です".to_string())?;
-    let trimmed = raw.trim_end_matches('/');
+    let raw = env::var("HOME")
+        .or_else(|_| env::var("USERPROFILE"))
+        .map_err(|_| "環境変数 HOME / USERPROFILE が未設定です".to_string())?;
+    let trimmed = raw.trim_end_matches(|c| c == '/' || c == '\\');
     if trimmed.is_empty() {
-        return Err("HOME が不正です".to_string());
+        return Err("ホームディレクトリが不正です".to_string());
     }
     Ok(PathBuf::from(trimmed))
 }
