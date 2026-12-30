@@ -13,7 +13,7 @@ Tier 0 公開テンプレートとして管理するリポジトリです。
 | `bin/` | サニタイズ済み設定のエクスポート補助スクリプト（Rust） | `bin/export-antigravity.rs` |
 | `REVIEW_SNAPSHOT.md` | 構成レビュー用スナップショット | [REVIEW_SNAPSHOT.md](REVIEW_SNAPSHOT.md) |
 | `.betterleaks.toml` | シークレットスキャン設定（CI / pre-commit 共通） | `.betterleaks.toml` |
-| `LICENSE` | ライセンス全文（AGPL-3.0-or-later） | [LICENSE](LICENSE) |
+| `LICENSE` | ライセンス全文（MIT） | [LICENSE](LICENSE) |
 
 ## 利用上の注意（Tier 0 境界）
 
@@ -37,4 +37,4 @@ betterleaks git --no-banner --redact --config .betterleaks.toml .
 
 ## ライセンス
 
-[AGPL-3.0-or-later](./LICENSE)
+[MIT License](./LICENSE)
