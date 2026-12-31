@@ -37,7 +37,7 @@ jobs:
       - name: markdownlint
         run: >-
           npx --yes markdownlint-cli@0.49.1 -c .markdownlint.jsonc
-          README.md REVIEW_SNAPSHOT.md
+          README.md REVIEW_SNAPSHOT.md AGENTS.md
 
       - name: Verify sanitized JSON syntax
         run: |
@@ -49,11 +49,32 @@ jobs:
       - name: Verify snapshot hygiene and inventory counts
         run: |
           set -euo pipefail
-          # Reject raw /home/<user> paths in tracked snapshot/rule outputs
-          if grep -rnE '/home/[A-Za-z0-9._-]+' sanitized/ rules/ REVIEW_SNAPSHOT.md; then
-            echo "ERROR: raw /home/<user> path found in sanitized outputs" >&2
-            exit 1
-          fi
+          # Reject raw local user paths (Linux /home/<user> and Windows C:\Users\<user>) in tracked outputs
+          python3 - <<'PY'
+          import os, re
+          pat = re.compile(r'/home/[A-Za-z0-9._-]+|[A-Za-z]:[/\\]Users[/\\][A-Za-z0-9._-]+')
+          bad = []
+          for root in ('sanitized', 'rules'):
+              for dp, _, fns in os.walk(root):
+                  for fn in sorted(fns):
+                      path = os.path.join(dp, fn)
+                      try:
+                          lines = open(path, encoding='utf-8', errors='ignore').read().splitlines()
+                      except Exception:
+                          continue
+                      for i, line in enumerate(lines, 1):
+                          if pat.search(line):
+                              bad.append(f'{path}:{i}:{line}')
+          for path in ('REVIEW_SNAPSHOT.md',):
+              if os.path.exists(path):
+                  for i, line in enumerate(open(path, encoding='utf-8', errors='ignore').read().splitlines(), 1):
+                      if pat.search(line):
+                          bad.append(f'{path}:{i}:{line}')
+          if bad:
+              print('\n'.join(bad))
+              raise SystemExit('ERROR: raw local user path found in sanitized outputs')
+          print('OK: no raw local user paths')
+          PY
           # Ensure inventory.json count fields stay consistent with their arrays
           jq -e '
             (.plugins.enabled | length) == .plugins.enabled_count and
