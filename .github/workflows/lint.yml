@@ -83,6 +83,25 @@ jobs:
             (.skills.symlink_to_agents | length) == .skills.symlink_to_agents_count
           ' sanitized/inventory.json >/dev/null
 
+      - name: Check rules parity (GEMINI.md vs AGENTS.reference.md)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          marker = '## 作業別ルーティング表'
+          def tail_from(path):
+              lines = Path(path).read_text(encoding='utf-8').splitlines()
+              for i, line in enumerate(lines):
+                  if line.strip().startswith(marker):
+                      return '\n'.join(lines[i:]) + '\n'
+              raise SystemExit(f'marker not found: {marker} in {path}')
+          g = tail_from('rules/GEMINI.md')
+          a = tail_from('rules/AGENTS.reference.md')
+          if g != a:
+              raise SystemExit('ERROR: rules/GEMINI.md and rules/AGENTS.reference.md diverge from routing table onward')
+          print('OK: rules parity (routing table onward)')
+          PY
+
       - name: Run export-antigravity.rs unit tests
         run: |
           set -euo pipefail
